@@ -1,7 +1,7 @@
 export interface ActionConfig {
   /**
    * Maximum number of retries for failed API requests.
-   * @default 7
+   * @default 6
    */
   maxRetries: number;
 
@@ -48,7 +48,7 @@ export interface ActionConfig {
 }
 
 export const CONFIG_DEFAULTS: ActionConfig = {
-  maxRetries: 7,
+  maxRetries: 6,
   outputDir: './',
   mediaDirName: 'assets',
   frontmatter: false,

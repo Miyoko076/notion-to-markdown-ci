@@ -95201,7 +95201,7 @@ Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.CONFIG_DEFAULTS = void 0;
 exports.resolveConfig = resolveConfig;
 exports.CONFIG_DEFAULTS = {
-    maxRetries: 7,
+    maxRetries: 6,
     outputDir: './',
     mediaDirName: 'assets',
     frontmatter: false,
@@ -95428,12 +95428,12 @@ const limiter = new bottleneck_1.default({
     minTime: 333,
 });
 async function withRetry(operation, maxRetries) {
-    for (let attempt = 0; attempt < maxRetries; attempt++) {
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
         try {
             return await operation();
         }
         catch (error) {
-            if (attempt >= maxRetries - 1)
+            if (attempt >= maxRetries)
                 throw error;
             const jitter = Math.random() * 1000;
             if (client_1.APIResponseError.isAPIResponseError(error) && error.code === client_1.APIErrorCode.RateLimited) {

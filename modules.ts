@@ -23,11 +23,11 @@ export interface NotionTreeNode {
 }
 
 export async function withRetry<T>(operation: () => Promise<T>, maxRetries: number): Promise<T> {
-  for (let attempt = 0; attempt < maxRetries; attempt++) {
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
       return await operation();
     } catch (error) {
-      if (attempt >= maxRetries - 1) throw error;
+      if (attempt >= maxRetries) throw error;
 
       const jitter = Math.random() * 1000;
 
