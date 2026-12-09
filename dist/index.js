@@ -95420,6 +95420,7 @@ exports.getOptionalBoolean = getOptionalBoolean;
 exports.getOptionalNumber = getOptionalNumber;
 const client_1 = __nccwpck_require__(8342);
 const helpers_1 = __nccwpck_require__(5847);
+const errors_1 = __nccwpck_require__(7979);
 const core = __importStar(__nccwpck_require__(7484));
 const bottleneck_1 = __importDefault(__nccwpck_require__(4584));
 const slugify_1 = __importDefault(__nccwpck_require__(7310));
@@ -95427,18 +95428,21 @@ const limiter = new bottleneck_1.default({
     maxConcurrent: 3,
     minTime: 333,
 });
+function canRetry(error) {
+    return (0, errors_1.isHTTPResponseError)(error) && [429, 500, 503, 529].includes(error.status);
+}
 async function withRetry(operation, maxRetries) {
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
         try {
             return await operation();
         }
         catch (error) {
-            if (attempt >= maxRetries)
+            if (attempt >= maxRetries || !canRetry(error))
                 throw error;
             const jitter = Math.random() * 1000;
             if (client_1.APIResponseError.isAPIResponseError(error) && error.code === client_1.APIErrorCode.RateLimited) {
                 const headers = error.headers;
-                const retryAfter = parseInt(headers['retry-after'] ?? '5');
+                const retryAfter = parseInt(headers.get('retry-after') ?? '5');
                 await new Promise(resolve => setTimeout(resolve, retryAfter * 1000 + jitter));
             }
             else {

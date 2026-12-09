@@ -1,6 +1,7 @@
 import { Client, isFullPageOrDatabase, APIErrorCode, APIResponseError } from "@notionhq/client";
 import { PageObjectResponse, DatabaseObjectResponse } from "@notionhq/client/build/src/api-endpoints";
 import { collectPaginatedAPI } from "@notionhq/client/build/src/helpers";
+import { isHTTPResponseError } from "@notionhq/client/build/src/errors";
 import * as core from '@actions/core';
 import Bottleneck from 'bottleneck';
 import slugify from '@sindresorhus/slugify'
@@ -22,18 +23,22 @@ export interface NotionTreeNode {
   children: NotionTreeNode[];
 }
 
+function canRetry(error: unknown): boolean {
+  return isHTTPResponseError(error) && [429, 500, 503, 529].includes(error.status);
+}
+
 export async function withRetry<T>(operation: () => Promise<T>, maxRetries: number): Promise<T> {
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
       return await operation();
     } catch (error) {
-      if (attempt >= maxRetries) throw error;
+      if (attempt >= maxRetries || !canRetry(error)) throw error;
 
       const jitter = Math.random() * 1000;
 
       if (APIResponseError.isAPIResponseError(error) && error.code === APIErrorCode.RateLimited) {
-        const headers = error.headers as Record<string, string>;
-        const retryAfter = parseInt(headers['retry-after'] ?? '5');
+        const headers = error.headers as { get(name: string): string | null };
+        const retryAfter = parseInt(headers.get('retry-after') ?? '5');
         await new Promise(resolve => setTimeout(resolve, retryAfter * 1000 + jitter));
       } else {
         const backoffDelay = Math.min(1000 * Math.pow(2, attempt), 30000);
