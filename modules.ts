@@ -56,6 +56,12 @@ export function flattenTree(nodes: NotionTreeNode[]): (NotionTreeNode & { hasChi
   ]);
 }
 
+// Wraps an expiring Notion S3 URL with Notion's proxy, which keeps the link valid.
+export function toNotionProxyUrl(url: string, blockId: string): string {
+  const bareUrl = url.split('?')[0];
+  return `https://www.notion.so/image/${encodeURIComponent(bareUrl)}?table=block&id=${blockId}&cache=v2`;
+}
+
 function getTitle(page: PageObjectResponse | DatabaseObjectResponse): string {
   let plain_title = "";
   if (page.object === "page") {

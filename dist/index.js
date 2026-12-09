@@ -95204,9 +95204,12 @@ exports.CONFIG_DEFAULTS = {
     notionMaxRetries: 6,
     frontmatter: false,
     frontmatter_DefaultMetadata: true,
+    mediadownload: true,
     mediadownload_DirName: 'assets',
+    mediadownload_UrlProxy: false,
     embedVideoHtml: true,
     outputDir: './',
+    outputBackupBlockTree: false,
 };
 /**
  * Merges user-provided config with defaults.
@@ -95285,12 +95288,27 @@ async function run() {
         const config = (0, config_js_1.resolveConfig)({
             notionMaxRetries: (0, modules_js_1.getOptionalNumber)('notionMaxRetries'),
             outputDir: (0, modules_js_1.getOptionalString)('outputDir'),
+            outputBackupBlockTree: (0, modules_js_1.getOptionalBoolean)('outputBackupBlockTree'),
+            mediadownload: (0, modules_js_1.getOptionalBoolean)('mediadownload'),
             mediadownload_DirName: (0, modules_js_1.getOptionalString)('mediadownload_DirName'),
+            mediadownload_CacheDir: (0, modules_js_1.getOptionalString)('mediadownload_CacheDir'),
+            mediadownload_UrlProxy: (0, modules_js_1.getOptionalBoolean)('mediadownload_UrlProxy'),
             frontmatter: (0, modules_js_1.getOptionalBoolean)('frontmatter'),
             frontmatter_DefaultMetadata: (0, modules_js_1.getOptionalBoolean)('frontmatter_DefaultMetadata'),
             embedVideoHtml: (0, modules_js_1.getOptionalBoolean)('embedVideoHtml'),
         });
         const token = core.getInput('notionToken', { required: true });
+        if (config.mediadownload && config.mediadownload_CacheDir) {
+            const cacheDir = path_1.default.resolve(config.mediadownload_CacheDir);
+            const mediaRecordsDir = path_1.default.join(process.cwd(), '.notion-to-md', 'media');
+            const cacheExists = await promises_1.default.access(cacheDir).then(() => true, () => false);
+            if (!cacheExists) {
+                core.info('mediadownload_CacheDir not found, all media will be downloaded');
+            }
+            else if (cacheDir !== mediaRecordsDir) {
+                await promises_1.default.cp(cacheDir, mediaRecordsDir, { recursive: true, force: true });
+            }
+        }
         const notionClient = new client_1.Client({ auth: token });
         core.info('Fetching Notion workspace...');
         const notionTree = await (0, modules_js_1.fetchNotionTree)(notionClient, config.notionMaxRetries);
@@ -95343,21 +95361,40 @@ async function run() {
                         urlPropertyNameNotion: '__dummy__',
                         // Skip URL parsing
                         transformUrl: (url) => url,
-                    })
-                        .downloadMediaTo({
-                        outputDir: path_1.default.join(config.outputDir, config.mediadownload_DirName),
-                        preserveExternalUrls: true,
-                        transformPath: (localPath) => `/${config.mediadownload_DirName}/${path_1.default.basename(localPath)}`,
                     });
-                    const { content: rawConvertedPage } = await (0, modules_js_1.withRetry)(() => converter.convert(node.id), config.notionMaxRetries);
+                    if (config.mediadownload) {
+                        converter.downloadMediaTo({
+                            outputDir: path_1.default.join(config.outputDir, config.mediadownload_DirName),
+                            preserveExternalUrls: true,
+                            transformPath: (localPath) => `/${config.mediadownload_DirName}/${path_1.default.basename(localPath)}`,
+                        });
+                    }
+                    else if (config.mediadownload_UrlProxy) {
+                        converter.uploadMediaUsing({
+                            uploadHandler: async (url, blockId) => (0, modules_js_1.toNotionProxyUrl)(url, blockId),
+                            preserveExternalUrls: true,
+                            enableFor: ['block'],
+                        });
+                    }
+                    const { content: rawConvertedPage, blockTree } = await (0, modules_js_1.withRetry)(() => converter.convert(node.id), config.notionMaxRetries);
                     const convertedPage = await prettier_1.default.format(rawConvertedPage, { parser: 'markdown' });
                     const outPath = path_1.default.join(config.outputDir, `${node.filePath}.md`);
                     await promises_1.default.mkdir(path_1.default.dirname(outPath), { recursive: true });
                     await promises_1.default.writeFile(outPath, convertedPage, 'utf-8');
+                    if (config.outputBackupBlockTree) {
+                        const jsonPath = path_1.default.join(config.outputDir, `${node.filePath}.json`);
+                        await promises_1.default.writeFile(jsonPath, JSON.stringify(blockTree, null, 2), 'utf-8');
+                    }
                 });
             }
         }
         core.info('Notion workspace conversion completed.');
+        const recordsDir = path_1.default.join(process.cwd(), '.notion-to-md');
+        const outputRecordsDir = path_1.default.resolve(config.outputDir, '.notion-to-md');
+        if (recordsDir !== outputRecordsDir) {
+            await promises_1.default.cp(recordsDir, outputRecordsDir, { recursive: true, force: true });
+            await promises_1.default.rm(recordsDir, { recursive: true, force: true });
+        }
     }
     catch (error) {
         const message = error instanceof Error ? error.message : String(error);
@@ -95414,6 +95451,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.withRetry = withRetry;
 exports.flattenTree = flattenTree;
+exports.toNotionProxyUrl = toNotionProxyUrl;
 exports.fetchNotionTree = fetchNotionTree;
 exports.getOptionalString = getOptionalString;
 exports.getOptionalBoolean = getOptionalBoolean;
@@ -95458,6 +95496,11 @@ function flattenTree(nodes) {
         { ...node, hasChildren: node.children.length > 0 },
         ...flattenTree(node.children)
     ]);
+}
+// Wraps an expiring Notion S3 URL with Notion's proxy, which keeps the link valid.
+function toNotionProxyUrl(url, blockId) {
+    const bareUrl = url.split('?')[0];
+    return `https://www.notion.so/image/${encodeURIComponent(bareUrl)}?table=block&id=${blockId}&cache=v2`;
 }
 function getTitle(page) {
     let plain_title = "";

@@ -17,10 +17,21 @@ inputs:
     description: 'Whether to include `id`, `created`, and `updated` metadata fields'
     required: false
     default: 'true'
+  mediadownload:
+    description: 'Whether to download Notion-hosted media files'
+    required: false
+    default: 'true'
   mediadownload_DirName:
     description: 'Name of the subdirectory inside `outputDir` for downloaded media files'
     required: false
     default: 'assets'
+  mediadownload_CacheDir:
+    description: 'Directory of media download records from a previous run'
+    required: false
+  mediadownload_UrlProxy:
+    description: 'Whether to wrap Notion media URLs with the Notion proxy'
+    required: false
+    default: 'false'
   embedVideoHtml:
     description: 'Whether to render video and embed blocks as HTML elements'
     required: false
@@ -29,6 +40,10 @@ inputs:
     description: 'Root directory for all output files'
     required: false
     default: './'
+  outputBackupBlockTree:
+    description: 'Whether to also save the block tree of each page as JSON'
+    required: false
+    default: 'false'
 
 runs:
   using: 'node24'

@@ -41,9 +41,13 @@ jobs:
           notionMaxRetries: '6'
           frontmatter: 'true'
           frontmatter_DefaultMetadata: 'true'
+          mediadownload: 'true'
           mediadownload_DirName: 'media'
+          mediadownload_CacheDir: './data/media-cache'
+          mediadownload_UrlProxy: 'false'
           embedVideoHtml: 'true'
           outputDir: './docs'
+          outputBackupBlockTree: 'true'
 
       - uses: actions/upload-artifact@v7
         with:
