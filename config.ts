@@ -3,22 +3,7 @@ export interface ActionConfig {
    * Maximum number of retries for failed API requests.
    * @default 6
    */
-  maxRetries: number;
-
-  /**
-   * Root directory for all output files.
-   * Markdown files will be written relative to this path,
-   * mirroring the Notion workspace tree structure.
-   * @default './'
-   * @example './output' for local testing to avoid mixing with source files
-   */
-  outputDir: string;
-
-  /**
-   * Name of the subdirectory inside `outputDir` for downloaded media files.
-   * @default 'assets'
-   */
-  mediaDirName: string;
+  notionMaxRetries: number;
 
   /**
    * Whether to include YAML frontmatter in the output markdown.
@@ -31,29 +16,45 @@ export interface ActionConfig {
 
   /**
    * Whether to include `id`, `created`, and `updated` metadata fields
-   * from the frontmatter. Has no effect if `frontmatter` is false.
+   * in the frontmatter. Has no effect if `frontmatter` is false.
    * @default true
    */
-  enableDefaultFrontmatterMetadata: boolean;
+  frontmatter_DefaultMetadata: boolean;
 
   /**
-   * Whether to render videos and embeds as interactive elements.
-   * - true: YouTube/Vimeo -> <iframe>, local video -> <video>
-   * - false: all media -> markdown hyperlink [caption](url)
+   * Name of the subdirectory inside `outputDir` for downloaded media files.
+   * @default 'assets'
+   */
+  mediadownload_DirName: string;
+
+  /**
+   * Whether to render video and embed blocks as HTML elements.
+   * - true: YouTube/Vimeo/embeds -> <iframe>, other videos -> <video>
+   * - false: markdown hyperlink [caption](url)
+   * Only changes the output; it does not change what gets downloaded.
    * Disable for SSGs that don't support JSX/HTML in markdown,
    * or when you want to handle embeds with your own shortcodes.
    * @default true
    */
-  embedMedia: boolean;
+  embedVideoHtml: boolean;
+
+  /**
+   * Root directory for all output files.
+   * Markdown files will be written relative to this path,
+   * mirroring the Notion workspace tree structure.
+   * @default './'
+   * @example './output' for local testing to avoid mixing with source files
+   */
+  outputDir: string;
 }
 
 export const CONFIG_DEFAULTS: ActionConfig = {
-  maxRetries: 6,
-  outputDir: './',
-  mediaDirName: 'assets',
+  notionMaxRetries: 6,
   frontmatter: false,
-  enableDefaultFrontmatterMetadata: true,
-  embedMedia: true,
+  frontmatter_DefaultMetadata: true,
+  mediadownload_DirName: 'assets',
+  embedVideoHtml: true,
+  outputDir: './',
 };
 
 /**

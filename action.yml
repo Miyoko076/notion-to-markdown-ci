@@ -2,33 +2,33 @@ name: 'notion-to-markdown-ci'
 description: 'Convert Notion workspace to Markdown files'
 
 inputs:
-  NOTION-TOKEN:
+  notionToken:
     description: 'Notion Integration Internal Integration Secret Token'
     required: true
-  maxRetries:
+  notionMaxRetries:
     description: 'Maximum number of retries for failed API requests'
     required: false
     default: '6'
-  outputDir:
-    description: 'Root directory for all output files'
-    required: false
-    default: './'
-  mediaDirName:
-    description: 'Name of the subdirectory inside `outputDir` for downloaded media files'
-    required: false
-    default: 'assets'
   frontmatter:
     description: 'Whether to include YAML frontmatter in the output markdown'
     required: false
     default: 'false'
-  enableDefaultFrontmatterMetadata:
+  frontmatter_DefaultMetadata:
     description: 'Whether to include `id`, `created`, and `updated` metadata fields'
     required: false
     default: 'true'
-  embedMedia:
-    description: 'Whether to render videos and embeds as interactive elements'
+  mediadownload_DirName:
+    description: 'Name of the subdirectory inside `outputDir` for downloaded media files'
+    required: false
+    default: 'assets'
+  embedVideoHtml:
+    description: 'Whether to render video and embed blocks as HTML elements'
     required: false
     default: 'true'
+  outputDir:
+    description: 'Root directory for all output files'
+    required: false
+    default: './'
 
 runs:
   using: 'node24'

@@ -95201,12 +95201,12 @@ Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.CONFIG_DEFAULTS = void 0;
 exports.resolveConfig = resolveConfig;
 exports.CONFIG_DEFAULTS = {
-    maxRetries: 6,
-    outputDir: './',
-    mediaDirName: 'assets',
+    notionMaxRetries: 6,
     frontmatter: false,
-    enableDefaultFrontmatterMetadata: true,
-    embedMedia: true,
+    frontmatter_DefaultMetadata: true,
+    mediadownload_DirName: 'assets',
+    embedVideoHtml: true,
+    outputDir: './',
 };
 /**
  * Merges user-provided config with defaults.
@@ -95283,17 +95283,17 @@ const config_js_1 = __nccwpck_require__(6782);
 async function run() {
     try {
         const config = (0, config_js_1.resolveConfig)({
-            maxRetries: (0, modules_js_1.getOptionalNumber)('maxRetries'),
+            notionMaxRetries: (0, modules_js_1.getOptionalNumber)('notionMaxRetries'),
             outputDir: (0, modules_js_1.getOptionalString)('outputDir'),
-            mediaDirName: (0, modules_js_1.getOptionalString)('mediaDirName'),
+            mediadownload_DirName: (0, modules_js_1.getOptionalString)('mediadownload_DirName'),
             frontmatter: (0, modules_js_1.getOptionalBoolean)('frontmatter'),
-            enableDefaultFrontmatterMetadata: (0, modules_js_1.getOptionalBoolean)('enableDefaultFrontmatterMetadata'),
-            embedMedia: (0, modules_js_1.getOptionalBoolean)('embedMedia'),
+            frontmatter_DefaultMetadata: (0, modules_js_1.getOptionalBoolean)('frontmatter_DefaultMetadata'),
+            embedVideoHtml: (0, modules_js_1.getOptionalBoolean)('embedVideoHtml'),
         });
-        const token = core.getInput('NOTION-TOKEN', { required: true });
+        const token = core.getInput('notionToken', { required: true });
         const notionClient = new client_1.Client({ auth: token });
         core.info('Fetching Notion workspace...');
-        const notionTree = await (0, modules_js_1.fetchNotionTree)(notionClient, config.maxRetries);
+        const notionTree = await (0, modules_js_1.fetchNotionTree)(notionClient, config.notionMaxRetries);
         core.info('Building page reference manifest...');
         const manager = new utils_1.PageReferenceManifestManager();
         await manager.initialize();
@@ -95311,7 +95311,7 @@ async function run() {
         await manager.save();
         const notionArray = (0, modules_js_1.flattenTree)(notionTree);
         const blockTransformers = { ...transformer_js_1.customBlockTransformers };
-        if (!config.embedMedia) {
+        if (!config.embedVideoHtml) {
             delete blockTransformers.video;
             delete blockTransformers.embed;
         }
@@ -95322,7 +95322,7 @@ async function run() {
                     core.info(`Converting Page: ${node.filePath} ...`);
                     const renderer = new renderer_js_1.SpacedMDXRenderer({
                         frontmatter: config.frontmatter && {
-                            defaults: config.enableDefaultFrontmatterMetadata
+                            defaults: config.frontmatter_DefaultMetadata
                                 ? {
                                     id: node.id,
                                     created: node.created_time,
@@ -95345,11 +95345,11 @@ async function run() {
                         transformUrl: (url) => url,
                     })
                         .downloadMediaTo({
-                        outputDir: path_1.default.join(config.outputDir, config.mediaDirName),
+                        outputDir: path_1.default.join(config.outputDir, config.mediadownload_DirName),
                         preserveExternalUrls: true,
-                        transformPath: (localPath) => `/${config.mediaDirName}/${path_1.default.basename(localPath)}`,
+                        transformPath: (localPath) => `/${config.mediadownload_DirName}/${path_1.default.basename(localPath)}`,
                     });
-                    const { content: rawConvertedPage } = await (0, modules_js_1.withRetry)(() => converter.convert(node.id), config.maxRetries);
+                    const { content: rawConvertedPage } = await (0, modules_js_1.withRetry)(() => converter.convert(node.id), config.notionMaxRetries);
                     const convertedPage = await prettier_1.default.format(rawConvertedPage, { parser: 'markdown' });
                     const outPath = path_1.default.join(config.outputDir, `${node.filePath}.md`);
                     await promises_1.default.mkdir(path_1.default.dirname(outPath), { recursive: true });

@@ -16,7 +16,7 @@ A GitHub Action that converts your entire Notion workspace into Markdown files, 
 ```yml
 - uses: Miyoko076/notion-to-markdown-ci@main
   with:
-    NOTION-TOKEN: ${{ secrets.NOTION_TOKEN }}
+    notionToken: ${{ secrets.NOTION_TOKEN }}
 ```
 
 ### Full example
@@ -37,12 +37,13 @@ jobs:
 
       - uses: Miyoko076/notion-to-markdown-ci@main
         with:
-          NOTION-TOKEN: ${{ secrets.NOTION_TOKEN }}
-          outputDir: './docs'
-          mediaDirName: 'media'
+          notionToken: ${{ secrets.NOTION_TOKEN }}
+          notionMaxRetries: '6'
           frontmatter: 'true'
-          enableDefaultFrontmatterMetadata: 'true'
-          embedMedia: 'true'
+          frontmatter_DefaultMetadata: 'true'
+          mediadownload_DirName: 'media'
+          embedVideoHtml: 'true'
+          outputDir: './docs'
 
       - uses: actions/upload-artifact@v7
         with:

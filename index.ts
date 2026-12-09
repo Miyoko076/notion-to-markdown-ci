@@ -30,20 +30,20 @@ import { resolveConfig } from './config.js';
 async function run(): Promise<void> {
   try {
     const config = resolveConfig({
-      maxRetries: getOptionalNumber('maxRetries'),
+      notionMaxRetries: getOptionalNumber('notionMaxRetries'),
       outputDir: getOptionalString('outputDir'),
-      mediaDirName: getOptionalString('mediaDirName'),
+      mediadownload_DirName: getOptionalString('mediadownload_DirName'),
       frontmatter: getOptionalBoolean('frontmatter'),
-      enableDefaultFrontmatterMetadata: getOptionalBoolean('enableDefaultFrontmatterMetadata'),
-      embedMedia: getOptionalBoolean('embedMedia'),
+      frontmatter_DefaultMetadata: getOptionalBoolean('frontmatter_DefaultMetadata'),
+      embedVideoHtml: getOptionalBoolean('embedVideoHtml'),
     });
 
-    const token = core.getInput('NOTION-TOKEN', { required: true });
+    const token = core.getInput('notionToken', { required: true });
 
     const notionClient = new Client({ auth: token });
 
     core.info('Fetching Notion workspace...');
-    const notionTree = await fetchNotionTree(notionClient, config.maxRetries);
+    const notionTree = await fetchNotionTree(notionClient, config.notionMaxRetries);
 
     core.info('Building page reference manifest...');
     const manager = new PageReferenceManifestManager();
@@ -64,7 +64,7 @@ async function run(): Promise<void> {
     const notionArray = flattenTree(notionTree);
 
     const blockTransformers = { ...customBlockTransformers };
-    if (!config.embedMedia) {
+    if (!config.embedVideoHtml) {
       delete blockTransformers.video;
       delete blockTransformers.embed;
     }
@@ -76,7 +76,7 @@ async function run(): Promise<void> {
           core.info(`Converting Page: ${node.filePath} ...`);
           const renderer = new SpacedMDXRenderer({
             frontmatter: config.frontmatter && {
-              defaults: config.enableDefaultFrontmatterMetadata
+              defaults: config.frontmatter_DefaultMetadata
                 ? {
                     id: node.id,
                     created: node.created_time,
@@ -99,12 +99,12 @@ async function run(): Promise<void> {
               transformUrl: (url) => url,
             })
             .downloadMediaTo({
-              outputDir: path.join(config.outputDir, config.mediaDirName),
+              outputDir: path.join(config.outputDir, config.mediadownload_DirName),
               preserveExternalUrls: true,
-              transformPath: (localPath) => `/${config.mediaDirName}/${path.basename(localPath)}`,
+              transformPath: (localPath) => `/${config.mediadownload_DirName}/${path.basename(localPath)}`,
             });
         
-          const { content: rawConvertedPage } = await withRetry(() => converter.convert(node.id), config.maxRetries);
+          const { content: rawConvertedPage } = await withRetry(() => converter.convert(node.id), config.notionMaxRetries);
           const convertedPage = await prettier.format(rawConvertedPage, { parser: 'markdown' });
           const outPath = path.join(config.outputDir, `${node.filePath}.md`);
 
