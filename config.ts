@@ -50,8 +50,8 @@ export interface ActionConfig {
   mediadownload_CacheDir?: string;
 
   /**
-   * Whether to wrap Notion's S3 URLs with Notion's proxy (https://www.notion.so/image/...)
-   * so links stay valid. Works only for pages published to the web.
+   * Whether to wrap Notion's S3 URLs with Notion's file proxy so links stay valid.
+   * Works only for pages published to the web.
    * Has no effect if `mediadownload` is true.
    * @default false
    */
