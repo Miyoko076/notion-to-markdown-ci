@@ -62,7 +62,7 @@ export interface ActionConfig {
    * - true: YouTube/Vimeo/embeds -> <iframe>, other videos -> <video>
    * - false: markdown hyperlink [caption](url)
    * Only changes the output; it does not change what gets downloaded.
-   * Disable for SSGs that don't support JSX/HTML in markdown,
+   * Disable for SSGs that don't support HTML in markdown,
    * or when you want to handle embeds with your own shortcodes.
    * @default true
    */
