@@ -104,7 +104,7 @@ export function toNotionProxyUrl(url: string, blockId: string): string {
     isNotionHostedFileUrl(source) ||
     source.indexOf('amazonaws.com') > 0
   ) {
-    return `https://notion.so/signed/${encodeURIComponent(source)}?table=block&id=${blockId}`;
+    return `https://notion.so/signed/${encodeURIComponent(source)}?table=block&id=${blockId}&cache=v2`;
   }
   return url;
 }

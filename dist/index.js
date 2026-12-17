@@ -95543,7 +95543,7 @@ function toNotionProxyUrl(url, blockId) {
     if (source.startsWith('attachment') ||
         isNotionHostedFileUrl(source) ||
         source.indexOf('amazonaws.com') > 0) {
-        return `https://notion.so/signed/${encodeURIComponent(source)}?table=block&id=${blockId}`;
+        return `https://notion.so/signed/${encodeURIComponent(source)}?table=block&id=${blockId}&cache=v2`;
     }
     return url;
 }
